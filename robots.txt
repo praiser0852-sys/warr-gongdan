@@ -1,0 +1,7 @@
+# robots.txt — 와르르 공단
+User-agent: *
+Allow: /
+Disallow: /supabase/
+
+# 배포 후 실제 도메인의 sitemap 주소를 넣으세요 (없으면 주석 그대로 두어도 됩니다)
+# Sitemap: https://praiser0852-sys.github.io/warr-gongdan/sitemap.xml
