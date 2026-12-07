@@ -5,10 +5,10 @@
   Strict-Transport-Security: max-age=31536000
   X-Frame-Options: SAMEORIGIN
 /
-  Content-Security-Policy: default-src 'none'; script-src 'sha256-Ot2z0ZBmI1cGe4JPJKKOROglxpwWh0rdXiJlHDYR2ec='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'none'; script-src 'sha256-kX1XMoeasqGXqDEaD5UMPf6ansueG07qvm1nQLz8TNc='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; upgrade-insecure-requests
   Cache-Control: no-cache
 /index.html
-  Content-Security-Policy: default-src 'none'; script-src 'sha256-Ot2z0ZBmI1cGe4JPJKKOROglxpwWh0rdXiJlHDYR2ec='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'none'; script-src 'sha256-kX1XMoeasqGXqDEaD5UMPf6ansueG07qvm1nQLz8TNc='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; upgrade-insecure-requests
   Cache-Control: no-cache
 /manifest.webmanifest
   Content-Type: application/manifest+json; charset=utf-8
