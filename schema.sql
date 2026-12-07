@@ -1,0 +1,16 @@
+-- 와르르 공단 D1 스키마 (Cloudflare 대시보드 → D1 → 데이터베이스 → Console 에 붙여 넣고 실행)
+CREATE TABLE IF NOT EXISTS rounds (
+  id TEXT PRIMARY KEY, player TEXT NOT NULL, date TEXT NOT NULL, map TEXT NOT NULL, team TEXT NOT NULL,
+  started INTEGER NOT NULL, finished INTEGER, score INTEGER, pct INTEGER, shots INTEGER,
+  status TEXT, flag INTEGER DEFAULT 0, ip TEXT
+);
+CREATE INDEX IF NOT EXISTS rounds_date ON rounds(date, status);
+CREATE TABLE IF NOT EXISTS best (
+  date TEXT NOT NULL, player TEXT NOT NULL, team TEXT NOT NULL, score INTEGER NOT NULL, round TEXT, at INTEGER,
+  PRIMARY KEY (date, player)
+);
+CREATE INDEX IF NOT EXISTS best_team ON best(date, team);
+CREATE TABLE IF NOT EXISTS packs (id TEXT PRIMARY KEY, name TEXT NOT NULL, icon TEXT, cap INTEGER, data TEXT NOT NULL, created INTEGER);
+CREATE TABLE IF NOT EXISTS schedule (date TEXT PRIMARY KEY, map TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS caps (map TEXT PRIMARY KEY, cap INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS rl (k TEXT PRIMARY KEY, n INTEGER NOT NULL, exp INTEGER NOT NULL);

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>와르르 공단 · 관리</title>
+<style>
+:root{color-scheme:light dark;--acc:#ff5a1f;--line:light-dark(#d9d7cf,#3a3d42);--card:light-dark(#fff,#1d2024);--mute:light-dark(#5b6168,#9aa1a8);--bg:light-dark(#f5f3ec,#121416)}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,-apple-system,"Noto Sans KR",sans-serif;background:var(--bg);color:light-dark(#15171a,#eceef0)}
+main{max-width:720px;margin:0 auto;padding:16px 14px 60px}h1{font-size:22px;margin:4px 0 2px}h2{font-size:16px;margin:0 0 8px}p.m{color:var(--mute);font-size:13px;margin:0 0 14px}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 12px}
+label{display:block;font-size:13px;color:var(--mute);margin:6px 0 3px}input,select,button{font:inherit;min-height:40px;border-radius:10px;border:1px solid var(--line);padding:6px 10px;background:transparent;color:inherit;width:100%}
+button{background:var(--acc);border:0;color:#fff;font-weight:700;cursor:pointer;width:auto;padding:8px 14px}button.g{background:transparent;border:1px solid var(--line);color:inherit}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}.row>*{flex:1 1 140px}.row>button{flex:0 0 auto}
+pre{background:light-dark(#f0eee6,#15171a);border-radius:10px;padding:10px;overflow:auto;font-size:12px;max-height:240px;white-space:pre-wrap;word-break:break-all}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left}td.n{text-align:right;font-variant-numeric:tabular-nums}
+.ok{color:#2f9d62}.bad{color:#d0262b}
+</style>
+</head>
+<body>
+<main>
+<h1>와르르 공단 · 관리</h1>
+<p class="m">오늘의 맵 일정, 공단 팩, 의심 기록을 관리해요. 관리 토큰은 이 탭을 닫으면 지워져요.</p>
+<section><h2>관리 토큰</h2><div class="row"><input id="tok" type="password" placeholder="ADMIN_TOKEN" autocomplete="off"><button id="tokSave">저장</button></div><p id="tokMsg" class="m"></p></section>
+<section><h2>오늘의 맵</h2><pre id="today">불러오는 중…</pre></section>
+<section><h2>일정 지정</h2>
+ <div class="row"><div><label for="sDate">날짜 (KST)</label><input id="sDate" type="date"></div><div><label for="sMap">맵</label><select id="sMap"></select></div><button id="sSet">지정</button><button id="sDel" class="g">지정 해제</button></div>
+ <pre id="sched"></pre></section>
+<section><h2>공단 팩 올리기</h2>
+ <p class="m">osm_to_warr.py로 만든 지도 파일(warr-osm/1 JSON)을 올리면 일정에 넣어 오늘의 맵으로 쓸 수 있어요.</p>
+ <div class="row"><div><label for="pId">팩 ID (k_로 시작)</label><input id="pId" placeholder="k_ulsan_port"></div><div><label for="pName">이름</label><input id="pName" placeholder="울산 항만 단지"></div></div>
+ <div class="row"><div><label for="pIcon">아이콘</label><select id="pIcon"><option value="oil">정유</option><option value="semi">반도체</option><option value="ship">조선</option><option value="auto">자동차</option><option value="dc">데이터센터</option><option value="tech" selected>업무단지</option></select></div><div><label for="pCap">점수 상한 (비우면 800,000)</label><input id="pCap" inputmode="numeric"></div></div>
+ <label for="pFile">지도 파일</label><input id="pFile" type="file" accept=".json,application/json">
+ <div class="row" style="margin-top:10px"><button id="pUp">올리기</button></div><pre id="packs"></pre></section>
+<section><h2>의심·거부 기록</h2>
+ <div class="row"><div><label for="rDate">날짜</label><input id="rDate" type="date"></div><button id="rLoad">보기</button></div>
+ <div id="review"></div></section>
+<section><h2>맵 점수 상한 바꾸기</h2><div class="row"><div><label for="cMap">맵 ID</label><input id="cMap" placeholder="oil2"></div><div><label for="cCap">상한</label><input id="cCap" inputmode="numeric"></div><button id="cSet">저장</button></div></section>
+<pre id="log"></pre>
+</main>
+<script>
+(()=>{'use strict';
+const $=s=>document.querySelector(s),POOL={oil1:'정유 공장 Lv1',semi1:'반도체 팹 Lv1',ship1:'조선소 Lv1',auto1:'자동차 공장 Lv1',dc1:'데이터센터 Lv1',p_refinery:'임해 정유단지',oil2:'정유 공장 Lv2',semi2:'반도체 팹 Lv2',ship2:'조선소 Lv2',auto2:'자동차 공장 Lv2',dc2:'데이터센터 Lv2',p_shipyard:'대형 조선소',p_fab:'반도체 팹 클러스터',p_techno:'테크노밸리'};
+const kst=()=>new Date(Date.now()+9*36e5).toISOString().slice(0,10);
+let tok='';try{tok=sessionStorage.getItem('warr-admin')||''}catch(e){}
+const log=m=>{$('#log').textContent=(typeof m==='string'?m:JSON.stringify(m,null,1))};
+async function call(p,method='GET',body){const r=await fetch('/api'+p,{method,cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:body?JSON.stringify(body):undefined});let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error((j.error||r.status)+'');return j}
+function fillMaps(packs){const s=$('#sMap');s.textContent='';for(const[k,v]of Object.entries(POOL)){const o=document.createElement('option');o.value=k;o.textContent=v+' ('+k+')';s.append(o)}for(const p of packs||[]){const o=document.createElement('option');o.value=p.id;o.textContent='팩 · '+p.name+' ('+p.id+')';s.append(o)}}
+async function refresh(){try{$('#today').textContent=JSON.stringify(await call('/today'),null,1)}catch(e){$('#today').textContent='서버 응답 없음: '+e.message}
+ if(!tok){$('#tokMsg').textContent='토큰을 넣으면 관리 기능이 열려요.';fillMaps([]);return}
+ try{const p=await call('/admin/packs'),s=await call('/admin/schedule');fillMaps(p.packs);$('#packs').textContent=p.packs.length?p.packs.map(x=>x.id+' · '+x.name+(x.cap?' · 상한 '+x.cap:'')).join('\n'):'올린 팩이 없어요';
+  $('#sched').textContent=s.schedule.length?s.schedule.map(x=>x.date+' → '+(POOL[x.map]||x.map)).join('\n'):'지정된 일정 없음 (14일 순환표 사용)';$('#tokMsg').innerHTML='<span class="ok">관리 토큰 확인됨</span>'}
+ catch(e){$('#tokMsg').innerHTML='<span class="bad">토큰이 맞지 않아요 ('+e.message+')</span>'}}
+$('#tok').value=tok;$('#sDate').value=kst();$('#rDate').value=kst();
+$('#tokSave').onclick=()=>{tok=$('#tok').value.trim();try{sessionStorage.setItem('warr-admin',tok)}catch(e){}refresh()};
+$('#sSet').onclick=async()=>{try{log(await call('/admin/schedule/'+$('#sDate').value,'PUT',{map:$('#sMap').value}));refresh()}catch(e){log('실패: '+e.message)}};
+$('#sDel').onclick=async()=>{try{log(await call('/admin/schedule/'+$('#sDate').value,'DELETE'));refresh()}catch(e){log('실패: '+e.message)}};
+$('#pUp').onclick=async()=>{const f=$('#pFile').files[0];if(!f)return log('지도 파일을 고르세요');let d;try{d=JSON.parse(await f.text())}catch(e){return log('JSON 파일이 아니에요')}
+ try{log(await call('/admin/pack/'+$('#pId').value.trim(),'PUT',{name:$('#pName').value.trim()||d.name,icon:$('#pIcon').value,cap:+$('#pCap').value||0,data:d}));refresh()}catch(e){log('실패: '+e.message)}};
+$('#rLoad').onclick=async()=>{const date=$('#rDate').value,box=$('#review');try{const j=await call('/admin/review/'+date);box.textContent='';if(!j.rounds.length){box.textContent='의심 기록이 없어요';return}
+ const t=document.createElement('table');t.innerHTML='<tr><th>상태</th><th>팀</th><th>맵</th><th class="n">점수</th><th class="n">발사</th><th class="n">시간</th><th></th></tr>';
+ for(const r of j.rounds){const tr=document.createElement('tr');const ST={ok:'정상',over_cap:'상한 초과',too_fast:'너무 빠름',no_shots:'발사 없음',expired:'만료'};for(const v of[(ST[r.status]||r.status)+(r.flag?' · 검토':''),r.team,r.map,r.score,r.shots,Math.round((r.ms||0)/1000)+'초']){const td=document.createElement('td');td.textContent=v;if(typeof v==='number'||/초$/.test(v))td.className='n';tr.append(td)}
+  const td=document.createElement('td'),b=document.createElement('button');b.className='g';b.textContent='기록 삭제';b.onclick=async()=>{if(!confirm('이 기기의 '+date+' 최고 기록을 랭킹에서 지울까요?'))return;try{log(await call('/admin/best/'+date+'/'+encodeURIComponent(r.player),'DELETE'))}catch(e){log('실패: '+e.message)}};td.append(b);tr.append(td);t.append(tr)}box.append(t)}catch(e){box.textContent='실패: '+e.message}};
+$('#cSet').onclick=async()=>{try{log(await call('/admin/cap/'+$('#cMap').value.trim(),'PUT',{cap:+$('#cCap').value}))}catch(e){log('실패: '+e.message)}};
+refresh()})();
+</script>
+</body>
+</html>

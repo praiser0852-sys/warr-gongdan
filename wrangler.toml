@@ -1,0 +1,27 @@
+# 와르르 공단 · Cloudflare Workers 설정 (게임 파일 + 서버를 한 Worker로 배포)
+name = "warr-gongdan"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+
+# public/ 폴더의 게임 파일은 Cloudflare가 바로 내보내고, /api/* 요청만 Worker 코드가 처리
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+# D1 데이터베이스: 대시보드에서 만든 뒤 database_id를 붙여 넣으세요
+[[d1_databases]]
+binding = "DB"
+database_name = "warr-gongdan"
+database_id = "여기에-D1-데이터베이스-ID-붙여넣기"
+
+# 매일 04:00(KST) 오래된 판 기록 정리
+[triggers]
+crons = ["0 19 * * *"]
+
+[vars]
+# 게임을 다른 주소(포털 등)에서 띄울 때만 출처를 쉼표로 적으세요. 예: "https://www.crazygames.com"
+ALLOW_ORIGINS = ""
+
+[observability]
+enabled = true

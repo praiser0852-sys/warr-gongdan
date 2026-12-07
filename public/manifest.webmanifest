@@ -1,0 +1,30 @@
+{
+ "name": "와르르 공단 · 산업단지 부수기",
+ "short_name": "와르르 공단",
+ "lang": "ko",
+ "description": "산업단지를 블록으로 세워 놓고 마음껏 무너뜨리는 3D 파괴 게임",
+ "start_url": "./",
+ "scope": "./",
+ "display": "fullscreen",
+ "orientation": "any",
+ "background_color": "#121416",
+ "theme_color": "#ff5a1f",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
