@@ -1,27 +1,28 @@
 # 와르르 공단 · 서버 포함 배포 키트
 
-> **이 브랜치(`cloudflare-workers`)는 Cloudflare Workers + D1 버전이에요.**
-> `main` 브랜치에는 GitHub Pages + Supabase(구글 로그인) 버전이 그대로 있어요. 두 버전은 서로 영향을 주지 않아요.
-> Cloudflare에서 저장소를 가져올 때 배포 브랜치를 `cloudflare-workers`로 지정하세요.
+> **이 저장소의 `main` 브랜치가 Cloudflare Workers 버전이에요.**
+> 예전 GitHub Pages + Supabase(구글 로그인) 버전은 커밋 `9b93a65`에 그대로 남아 있어 필요하면 되돌릴 수 있어요.
+> 루트의 `index.html`은 예전 GitHub Pages 주소로 들어온 사람을 새 주소로 보내는 이사 안내 페이지예요(게임 배포와 무관).
 
-게임 파일과 랭킹 서버를 **Cloudflare Workers 하나**에 함께 올리는 구성이에요.
 주소: `https://warr-gongdan.praiser0852.workers.dev/` (프롬프터캠과 같은 계정)
 
 ```
 wrangler.toml     Worker 설정 (이름, 게임 파일 폴더, D1 연결)
 src/worker.js     서버 코드: /api/* 만 처리
 schema.sql        D1 데이터베이스 표 만들기
-public/           게임 파일 (압축·도메인 잠금·보안 헤더 적용본) + admin.html(관리 페이지)
+public/           게임 파일 (압축·도메인 잠금·보안 헤더 적용본), admin.html(관리 페이지),
+                  privacy.html(개인정보처리방침), ads.txt(애드센스 승인 후 게시자 ID 입력)
+index.html        예전 GitHub Pages 주소 → 새 주소 이사 안내 (Workers 배포와 무관)
 test/             로컬 시험 도구 (배포와 무관)
 ```
 
 ## 처음 배포 (PC에서 약 15분)
 
-1. **GitHub 저장소**: 이미 `praiser0852-sys/warr-gongdan`의 `cloudflare-workers` 브랜치에 올라가 있어요.
+1. **GitHub 저장소**: 이미 `praiser0852-sys/warr-gongdan`의 `main` 브랜치에 올라가 있어요.
 2. **D1 데이터베이스 만들기**: Cloudflare 대시보드의 **D1** 메뉴 → Create → 이름 `warr-gongdan`.
    - 만든 데이터베이스의 **Database ID**를 복사해 `wrangler.toml`의 `database_id = "..."`에 붙여 넣고 저장소에 반영해요.
    - 데이터베이스의 **Console** 탭에 `schema.sql` 내용을 붙여 넣고 실행해요.
-3. **Worker 만들기**: Workers & Pages → Create → GitHub 저장소 가져오기 → `warr-gongdan` 선택 → 배포 브랜치 `cloudflare-workers` → Deploy.
+3. **Worker 만들기**: Workers & Pages → Create → GitHub 저장소 가져오기 → `warr-gongdan` 선택 → 배포 브랜치 `main` → Deploy.
    (프롬프터캠을 연결했던 것과 같은 방식이에요. 이후로는 저장소에 올리면 자동 배포돼요.)
 4. **비밀값 넣기**: 만든 Worker → Settings → Variables and Secrets → Add, 형식은 **Secret**.
    - `ROUND_SECRET`: 아무도 모르는 긴 문자열(30자 이상 아무 글자). 판 서명용, **필수**.
@@ -52,6 +53,11 @@ test/             로컬 시험 도구 (배포와 무관)
 
 자동 제출이 문제가 되면 켜세요. 대시보드 Turnstile에서 사이트 키·비밀 키를 만들고,
 `TURNSTILE_SECRET` 비밀값을 넣은 뒤 게임 파일을 `--turnstile 사이트키`로 다시 빌드하면 돼요.
+
+## 애드센스 준비
+
+- `public/privacy.html`: 익명 랭킹 기록 기준으로 새로 고친 개인정보처리방침(문의 praiser99@gmail.com). 게임 메뉴 하단에서 링크돼요.
+- `public/ads.txt`: 애드센스 승인 후 `pub-…`를 실제 게시자 ID로 바꾸고 맨 앞 `#`을 지우세요.
 
 ## 주소를 바꿀 때
 
