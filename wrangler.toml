@@ -13,15 +13,16 @@ run_worker_first = ["/api/*"]
 [[d1_databases]]
 binding = "DB"
 database_name = "warr-gongdan"
-database_id = "여기에-D1-데이터베이스-ID-붙여넣기"
+database_id = "fc53f8df-534c-4e6f-b4fe-f1e3d74edabb"
 
 # 매일 04:00(KST) 오래된 판 기록 정리
 [triggers]
 crons = ["0 19 * * *"]
 
 [vars]
-# 게임을 다른 주소(포털 등)에서 띄울 때만 출처를 쉼표로 적으세요. 예: "https://www.crazygames.com"
-ALLOW_ORIGINS = ""
+# 게임을 다른 주소(포털 등)에서 띄울 때만 출처를 쉼표로 적으세요. 정확한 주소만, *.opengame.gg 같은 패턴 금지
+# OpenGame 'Factory Smash'(영어판) 게임 주소
+ALLOW_ORIGINS = "https://4cx2jm24gph9.opengame.gg"
 
 [observability]
 enabled = true
