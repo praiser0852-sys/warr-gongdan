@@ -41,7 +41,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{border-bottom:1px
 </main>
 <script>
 (()=>{'use strict';
-const $=s=>document.querySelector(s),POOL={oil1:'정유 공장 Lv1',semi1:'반도체 팹 Lv1',ship1:'조선소 Lv1',auto1:'자동차 공장 Lv1',dc1:'데이터센터 Lv1',p_refinery:'임해 정유단지',oil2:'정유 공장 Lv2',semi2:'반도체 팹 Lv2',ship2:'조선소 Lv2',auto2:'자동차 공장 Lv2',dc2:'데이터센터 Lv2',p_shipyard:'대형 조선소',p_fab:'반도체 팹 클러스터',p_techno:'테크노밸리'};
+const $=s=>document.querySelector(s),POOL={oil7:'정유 공장 Lv7',semi7:'반도체 팹 Lv7',ship7:'조선소 Lv7',auto7:'자동차 공장 Lv7',dc7:'데이터센터 Lv7'};
 const kst=()=>new Date(Date.now()+9*36e5).toISOString().slice(0,10);
 let tok='';try{tok=sessionStorage.getItem('warr-admin')||''}catch(e){}
 const log=m=>{$('#log').textContent=(typeof m==='string'?m:JSON.stringify(m,null,1))};

@@ -7,15 +7,17 @@
  * 비밀값(대시보드 Settings → Variables and Secrets): ROUND_SECRET(필수), ADMIN_TOKEN(관리 기능), TURNSTILE_SECRET(선택: 봇 차단)
  * 일반 변수: ALLOW_ORIGINS(다른 주소에서 게임을 띄울 때 허용할 출처, 쉼표 구분) */
 
-const POOL = ['oil1', 'semi1', 'ship1', 'auto1', 'dc1', 'p_refinery', 'oil2', 'semi2', 'ship2', 'auto2', 'dc2', 'p_shipyard', 'p_fab', 'p_techno'];
+// 랭킹전: 5개 공단 Lv7(방해 요소 전부). 게임(Factory Smash) 쪽 목록·순서와 같아야 함
+const POOL = ['oil7', 'semi7', 'ship7', 'auto7', 'dc7'];
 const TEAMS = ['대한민국', '미국', '일본', '중국', '대만', '독일', '베트남', '인도', '영국', '프랑스', '캐나다', '호주', '브라질', '기타'];
-// 60초 점수 상한: 쉬지 않고 쏘는 봇의 최고점 × 3 (caps 표로 맵마다 바꿀 수 있음)
-const DEFAULT_CAPS = { auto1: 400000, auto2: 600000, dc1: 500000, dc2: 750000, oil1: 350000, oil2: 550000, p_fab: 400000, p_refinery: 800000, p_shipyard: 650000, p_techno: 450000, semi1: 600000, semi2: 1000000, ship1: 400000, ship2: 600000 };
+// 60초 점수 상한: 쉬지 않고 쏘는 봇의 최고점 × 3 (R14 측정, 맵마다 2회 중 최고: oil 84만, semi 100만, ship 69만, auto 110만, dc 81만)
+// caps 표로 맵마다 바꿀 수 있음
+const DEFAULT_CAPS = { oil7: 2600000, semi7: 3000000, ship7: 2100000, auto7: 3300000, dc7: 2500000 };
 const PACK_CAP = 800000, RANK_SEC = 60, ICONS = ['oil', 'semi', 'ship', 'auto', 'dc', 'tech'];
 const enc = new TextEncoder();
 
 const kst = (ms = Date.now()) => new Date(ms + 9 * 3600e3).toISOString().slice(0, 10);
-function rotation(date) { const [y, m, d] = date.split('-').map(Number), n = Math.floor(Date.UTC(y, m - 1, d) / 864e5), L = POOL.length; return POOL[((n * 5) % L + L) % L]; }
+function rotation(date) { const [y, m, d] = date.split('-').map(Number), n = Math.floor(Date.UTC(y, m - 1, d) / 864e5), L = POOL.length; return POOL[((n * 3) % L + L) % L]; }
 const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 async function hmac(key, msg) { const k = await crypto.subtle.importKey('raw', enc.encode(key), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']); return b64u(await crypto.subtle.sign('HMAC', k, enc.encode(msg))); }
 async function digest(s) { return b64u(await crypto.subtle.digest('SHA-256', enc.encode(s))).slice(0, 22); }

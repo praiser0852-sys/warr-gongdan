@@ -16,6 +16,6 @@
 /og-image.png
   Cache-Control: public, max-age=86400
 /admin.html
-  Content-Security-Policy: default-src 'none'; script-src 'sha256-+r7xCXu6UPVD5ydXG+oOBkTK0fmropuJBblyC5Xspnw='; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'sha256-vUfCtcTOluotqsb5+lWLR4lma/Lc4LGWhm3C3O4EdbA='; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
   X-Robots-Tag: noindex, nofollow
   Cache-Control: no-store
