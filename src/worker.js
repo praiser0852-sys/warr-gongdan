@@ -108,6 +108,22 @@ async function rankings(req, env, ctx) {
   return json(data, 200, { 'cache-control': 'public, max-age=20' });
 }
 
+// 고득점 보드: 플레이어 ID는 숨기고, ID에서 만든 자동 이름만 공개 (클라이언트 Qnm과 같은 규칙)
+const NICK = ['Crusher', 'Wrecker', 'Dozer', 'Dynamo', 'Rivet', 'Piston', 'Sledge', 'Crane', 'Boulder', 'Blaster', 'Tremor', 'Rubble', 'Forge', 'Anvil', 'Torque', 'Breaker'];
+function fnv(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+export function nickOf(player) { const h = fnv(String(player)); return NICK[h % 16] + '#' + String((h >>> 4) % 10000).padStart(4, '0'); }
+
+async function top(req, env, ctx) {
+  const u = new URL(req.url), date = u.searchParams.get('date') || kst();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return fail('date');
+  const cache = typeof caches !== 'undefined' ? caches.default : null, key = new Request(u.origin + '/__cache/top/' + date);
+  if (cache) { const hit = await cache.match(key); if (hit) return json(await hit.json(), 200, { 'cache-control': 'public, max-age=20' }); }
+  const { results } = await env.DB.prepare('SELECT player, team, score FROM best WHERE date=?1 ORDER BY score DESC, at ASC LIMIT 5').bind(date).all();
+  const data = { date, top: results.map(r => ({ name: nickOf(r.player), team: r.team, score: r.score })) };
+  if (cache) ctx.waitUntil(cache.put(key, new Response(JSON.stringify(data), { headers: { 'cache-control': 'max-age=20' } })));
+  return json(data, 200, { 'cache-control': 'public, max-age=20' });
+}
+
 async function getPack(env, id) {
   const p = await env.DB.prepare('SELECT id,name,icon,data FROM packs WHERE id=?1').bind(id).first();
   if (!p) return fail('no_pack', 404);
@@ -147,6 +163,7 @@ async function route(req, env, ctx, url) {
   try {
     if (parts[0] === 'today' && req.method === 'GET') return json(await today(env, kst()), 200, { 'cache-control': 'public, max-age=60' });
     if (parts[0] === 'rankings' && req.method === 'GET') return await rankings(req, env, ctx);
+    if (parts[0] === 'top' && req.method === 'GET') return await top(req, env, ctx);
     if (parts[0] === 'pack' && parts[1] && req.method === 'GET') return await getPack(env, parts[1]);
     if (parts[0] === 'round' && parts[1] === 'start' && req.method === 'POST') return await roundStart(req, env, ip);
     if (parts[0] === 'round' && parts[1] === 'finish' && req.method === 'POST') return await roundFinish(req, env);

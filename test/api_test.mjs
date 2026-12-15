@@ -29,6 +29,7 @@ let [s10] = await post('/round/start', { player: 'bad id!', team: '대한민국'
 let [, rq] = await post('/round/start', { player: Q, team: '일본', map: t.map.id }); await adv(61000);
 await post('/round/finish', { round: rq.round, token: rq.token, player: Q, score: 80000, pct: 20, shots: 30 });
 let [, rk] = await j('/rankings'); ok(rk.teams.length === 2 && rk.teams[0].team === '대한민국' && rk.teams[0].score === 120000 && rk.teams[1].score === 80000, '팀 랭킹 = 팀원별 최고 기록 합', JSON.stringify(rk.teams));
+let [, tp] = await j('/top'); ok(Array.isArray(tp.top) && tp.top.length === 2 && tp.top[0].score === 120000 && /^[A-Za-z]+#\d{4}$/.test(tp.top[0].name) && !JSON.stringify(tp).includes(P), '고득점 보드 = 자동 이름, 플레이어 ID 비공개', JSON.stringify(tp));
 // 관리자: 팩 업로드 → 오늘 일정 지정 → 오늘의 맵이 팩으로
 let [sa] = await j('/admin/pack/k_test', { method: 'PUT', body: JSON.stringify({ name: '시험 공단', icon: 'tech', data: { format: 'warr-osm/1', size: [40, 40], features: [] } }) }); ok(sa === 401, '관리 기능은 토큰 없이 거부');
 let [sb, pb] = await j('/admin/pack/k_test', { method: 'PUT', headers: ADM, body: JSON.stringify({ name: '시험 공단', icon: 'tech', cap: 300000, data: { format: 'warr-osm/1', name: '시험 공단', size: [40, 40], features: [{ k: 'building', poly: [[5, 5], [20, 5], [20, 20], [5, 20]], h: 12, use: 'office' }] } }) }); ok(sb === 200 && pb.ok, '팩 업로드', pb);
