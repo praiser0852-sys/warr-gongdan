@@ -38,6 +38,24 @@ let [, t2] = await j('/today'); ok(t2.map.id === 'k_test' && t2.map.pack && t2.m
 let [, pk] = await j('/pack/k_test'); ok(pk.data && pk.data.format === 'warr-osm/1', '팩 내려받기');
 let [, rv] = await j('/admin/review/' + t.date, { headers: ADM }); ok(rv.rounds.some(x => x.status === 'over_cap'), '관리자 검토 목록에 의심 기록 표시', rv.rounds.map(x => x.status).join(','));
 await j('/admin/schedule/' + t.date, { method: 'DELETE', headers: ADM });
+// 일반 스테이지 순위표
+let [ss1, sr1] = await post('/round/start', { mode: 'stage', player: P, team: '대한민국', map: 'oil3' }); ok(ss1 === 200 && sr1.round && sr1.map === 'oil3', '스테이지 판 시작', sr1);
+let [ss0] = await post('/round/start', { mode: 'stage', player: P, team: '대한민국', map: 'oil9' }); ok(ss0 === 400, '없는 스테이지 거부');
+await adv(90000);
+let [, sf1] = await post('/round/finish', { round: sr1.round, token: sr1.token, player: P, score: 250000, pct: 70, shots: 60 }); ok(sf1.ok && sf1.best === 250000 && sf1.map === 'oil3', '스테이지 점수 반영', sf1);
+let [, sq1] = await post('/round/start', { mode: 'stage', player: Q, team: '미국', map: 'oil3' }); await adv(90000);
+await post('/round/finish', { round: sq1.round, token: sq1.token, player: Q, score: 400000, pct: 80, shots: 70 });
+let [, sr2] = await post('/round/start', { mode: 'stage', player: P, team: '대한민국', map: 'oil3' }); await adv(20000);
+let [, sf2] = await post('/round/finish', { round: sr2.round, token: sr2.token, player: P, score: 99999999, pct: 100, shots: 90 }); ok(sf2.status === 'over_cap', '스테이지 상한 초과 거부', sf2);
+let [, st1] = await post('/stop', { map: 'oil3', player: P }); ok(st1.total === 2 && st1.top[0].score === 400000 && st1.top[1].me && st1.me.rank === 2 && !JSON.stringify(st1).includes(Q), '스테이지 순위표: 1위 40만, 나 2위, 남의 ID 비공개', JSON.stringify(st1));
+let [, td] = await j('/top'); ok(!td.top.some(x => x.score === 250000 || x.score === 400000), '스테이지 점수는 랭킹전 보드에 안 섞임');
+// 주간 도전
+let [sw, wk] = await j('/week'); ok(sw === 200 && /^\d{8}$/.test(wk.wk) && ['oil', 'semi', 'ship', 'auto', 'dc'].includes(wk.ind) && wk.tier === 5 && wk.rule && wk.ends > Date.now(), '이번 주 도전 ' + JSON.stringify(wk));
+let [ws1, wr1] = await post('/round/start', { mode: 'stage', player: P, team: '대한민국', map: 'wk' + wk.wk }); ok(ws1 === 200 && wr1.round, '주간 도전 판 시작', wr1);
+let [ws0] = await post('/round/start', { mode: 'stage', player: P, team: '대한민국', map: 'wk20200106' }); ok(ws0 === 400, '지난 주 도전 거부');
+await adv(70000);
+let [, wf1] = await post('/round/finish', { round: wr1.round, token: wr1.token, player: P, score: 333000, pct: 60, shots: 40 }); ok(wf1.ok && wf1.best === 333000, '주간 도전 점수 반영', wf1);
+let [, wt1] = await post('/stop', { map: 'wk' + wk.wk, player: P }); ok(wt1.total === 1 && wt1.me && wt1.me.rank === 1, '주간 순위표', JSON.stringify(wt1));
 // 요청 폭주 제한
 let last = 0; for (let i = 0; i < 125; i++) { const r = await fetch(B + '/round/start', { method: 'POST', headers: { 'content-type': 'application/json', 'x-test-ip': '9' }, body: JSON.stringify({ player: 'flood-' + i + '-xxxx', team: '기타' }) }); last = r.status; }
 ok(last === 429, '같은 IP에서 10분에 120판 넘게 시작 → 429');

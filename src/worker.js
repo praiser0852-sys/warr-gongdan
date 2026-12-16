@@ -58,8 +58,40 @@ async function turnstileOk(env, token, ip) {
   try { const r = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body: f }); const j = await r.json(); return !!j.success; } catch { return false; }
 }
 
+// 일반 스테이지 순위표: 맵·레벨(oil1~dc7)마다 플레이어 최고점 1개. 판 시작 시 서명 토큰 발급, 끝날 때 시간·점수 상한 확인
+const STAGE_RE = /^(oil|semi|ship|auto|dc)([1-7])$/, STAGE_SEC = 180;
+// 주간 도전: 한국 월요일 기준 주마다 맵 1개(Lv5)+특별 규칙 1개. 클라이언트와 같은 FNV 해시로 고름
+const WEEK_INDS = ['oil', 'semi', 'ship', 'auto', 'dc'], WEEK_RULES = ['c4', 'cannon', 'meteor', 'wind', 'sprint', 'lv1'];
+function weekOf(date) { const t = Date.parse(date + 'T00:00:00Z'), dow = (new Date(t).getUTCDay() + 6) % 7, mon = new Date(t - dow * 864e5).toISOString().slice(0, 10); return mon.replace(/-/g, ''); }
+function weekInfo(wk) { const h = fnv('wk' + wk), y = +wk.slice(0, 4), m = +wk.slice(4, 6), d = +wk.slice(6, 8); return { wk, ind: WEEK_INDS[h % 5], tier: 5, rule: WEEK_RULES[(h >>> 3) % 6], ends: Date.UTC(y, m - 1, d + 7) - 9 * 3600e3 }; }
+function stageCap(map) { if (/^wk\d{8}$/.test(map)) return Math.round(stageCap(weekInfo(map.slice(2)).ind + '5') * 1.5); const m = STAGE_RE.exec(map); if (!m) return 0; return Math.round((DEFAULT_CAPS[m[1] + '7'] || 2500000) * 3 * (0.25 + 0.75 * (+m[2]) / 7)); }
+async function stageStart(req, env, ip, b) {
+  const player = String(b.player || ''), map = String(b.map || '');
+  if (!/^[A-Za-z0-9-]{8,64}$/.test(player)) return fail('player');
+  if (!STAGE_RE.test(map) && map !== 'wk' + weekOf(kst())) return fail('map');
+  const team = TEAMS.includes(b.team) ? b.team : '기타', date = kst(), now = Date.now(), iph = await digest(env.ROUND_SECRET + '|' + ip), key = 's:' + map;
+  if (await overLimit(env, 'sp:' + player + ':' + date, 400, 2 * 864e5)) return fail('too_many_rounds', 429);
+  if (await overLimit(env, 'i:' + iph + ':' + Math.floor(now / 6e5), 120, 12e5)) return fail('slow_down', 429);
+  const id = crypto.randomUUID();
+  await env.DB.prepare('INSERT INTO rounds(id,player,date,map,team,started,ip) VALUES(?1,?2,?3,?4,?5,?6,?7)').bind(id, player, date, key, team, now, iph).run();
+  return json({ round: id, token: await hmac(env.ROUND_SECRET, [id, player, date, key, now].join('.')), map });
+}
+async function stageTop(req, env) {
+  const b = await body(req), map = String(b.map || ''), player = String(b.player || '');
+  if (!STAGE_RE.test(map) && !/^wk\d{8}$/.test(map)) return fail('map');
+  const { results } = await env.DB.prepare('SELECT player, team, score FROM sbest WHERE map=?1 ORDER BY score DESC, at ASC LIMIT 5').bind(map).all();
+  const total = await env.DB.prepare('SELECT COUNT(*) AS n FROM sbest WHERE map=?1').bind(map).first('n');
+  let me = null;
+  if (/^[A-Za-z0-9-]{8,64}$/.test(player)) {
+    const s2 = await env.DB.prepare('SELECT score, at FROM sbest WHERE map=?1 AND player=?2').bind(map, player).first();
+    if (s2) me = { score: s2.score, rank: 1 + await env.DB.prepare('SELECT COUNT(*) AS n FROM sbest WHERE map=?1 AND (score>?2 OR (score=?2 AND at<?3))').bind(map, s2.score, s2.at).first('n'), name: nickOf(player) };
+  }
+  return json({ map, total, top: results.map(r => ({ name: nickOf(r.player), team: r.team, score: r.score, me: r.player === player })), me });
+}
+
 async function roundStart(req, env, ip) {
   const b = await body(req), player = String(b.player || '');
+  if (b.mode === 'stage') return stageStart(req, env, ip, b);
   if (!/^[A-Za-z0-9-]{8,64}$/.test(player)) return fail('player');
   const team = TEAMS.includes(b.team) ? b.team : '기타', date = kst(), now = Date.now(), iph = await digest(env.ROUND_SECRET + '|' + ip);
   if (await overLimit(env, 'p:' + player + ':' + date, 150, 2 * 864e5)) return fail('too_many_rounds', 429);
@@ -81,7 +113,7 @@ async function roundFinish(req, env) {
   if (r.finished) return fail('already_finished', 409);
   const now = Date.now(), el = now - r.started, score = Math.floor(+b.score), pct = Math.floor(+b.pct), shots = Math.floor(+b.shots);
   if (![score, pct, shots].every(Number.isFinite) || score < 0 || score > 1e9 || pct < 0 || pct > 100 || shots < 0 || shots > 3000) return fail('bad_values');
-  const cap = await capFor(env, r.map), limit = Math.round(cap * Math.min(1, Math.max(.25, el / (RANK_SEC * 1000))));
+  const stage = r.map.startsWith('s:'), cap = stage ? stageCap(r.map.slice(2)) : await capFor(env, r.map), limit = Math.round(cap * Math.min(1, Math.max(.25, el / ((stage ? STAGE_SEC : RANK_SEC) * 1000))));
   let status = 'ok';
   if (el < 10000) status = 'too_fast';
   else if (el > 3 * 3600e3) status = 'expired';
@@ -91,6 +123,11 @@ async function roundFinish(req, env) {
   const u = await env.DB.prepare('UPDATE rounds SET finished=?2,score=?3,pct=?4,shots=?5,status=?6,flag=?7 WHERE id=?1 AND finished IS NULL').bind(r.id, now, score, pct, shots, status, flag).run();
   if (!u.meta || !u.meta.changes) return fail('already_finished', 409);
   if (status !== 'ok') return json({ ok: false, status });
+  if (stage) {
+    const m = r.map.slice(2);
+    await env.DB.prepare('INSERT INTO sbest(map,player,team,score,round,at) VALUES(?1,?2,?3,?4,?5,?6) ON CONFLICT(map,player) DO UPDATE SET score=excluded.score,team=excluded.team,round=excluded.round,at=excluded.at WHERE excluded.score>sbest.score').bind(m, r.player, r.team, score, r.id, now).run();
+    return json({ ok: true, status, map: m, best: await env.DB.prepare('SELECT score FROM sbest WHERE map=?1 AND player=?2').bind(m, r.player).first('score') });
+  }
   await env.DB.prepare('INSERT INTO best(date,player,team,score,round,at) VALUES(?1,?2,?3,?4,?5,?6) ON CONFLICT(date,player) DO UPDATE SET score=excluded.score,team=excluded.team,round=excluded.round,at=excluded.at WHERE excluded.score>best.score')
     .bind(r.date, r.player, r.team, score, r.id, now).run();
   const best = await env.DB.prepare('SELECT score FROM best WHERE date=?1 AND player=?2').bind(r.date, r.player).first('score');
@@ -164,6 +201,8 @@ async function route(req, env, ctx, url) {
     if (parts[0] === 'today' && req.method === 'GET') return json(await today(env, kst()), 200, { 'cache-control': 'public, max-age=60' });
     if (parts[0] === 'rankings' && req.method === 'GET') return await rankings(req, env, ctx);
     if (parts[0] === 'top' && req.method === 'GET') return await top(req, env, ctx);
+    if (parts[0] === 'stop' && req.method === 'POST') return await stageTop(req, env);
+    if (parts[0] === 'week' && req.method === 'GET') return json(weekInfo(weekOf(kst())), 200, { 'cache-control': 'public, max-age=300' });
     if (parts[0] === 'pack' && parts[1] && req.method === 'GET') return await getPack(env, parts[1]);
     if (parts[0] === 'round' && parts[1] === 'start' && req.method === 'POST') return await roundStart(req, env, ip);
     if (parts[0] === 'round' && parts[1] === 'finish' && req.method === 'POST') return await roundFinish(req, env);
