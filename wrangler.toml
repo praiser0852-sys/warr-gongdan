@@ -22,7 +22,7 @@ crons = ["0 19 * * *"]
 [vars]
 # 게임을 다른 주소(포털 등)에서 띄울 때만 출처를 쉼표로 적으세요. 정확한 주소만, *.opengame.gg 같은 패턴 금지
 # OpenGame 'Factory Smash'(영어판) 게임 주소
-ALLOW_ORIGINS = "https://4cx2jm24gph9.opengame.gg"
+ALLOW_ORIGINS = "https://4cx2jm24gph9.opengamesandbox.com,https://4cx2jm24gph9.opengame.gg"
 
 [observability]
 enabled = true
